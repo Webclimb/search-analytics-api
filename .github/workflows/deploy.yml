@@ -1,0 +1,41 @@
+# Deploy via Workload Identity Federation, no stored keys (SECURITY_SPEC §5, A-9).
+# PLACEHOLDER(ci): pin actions to commit SHAs; fill the __PLACEHOLDER_*__ values below
+# (or move them to repository variables). Requires branch protection on main (SECURITY_SPEC §8).
+name: deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PROJECT_ID: __PLACEHOLDER_GCP_PROJECT_ID__
+  REGION: __PLACEHOLDER_CLOUD_RUN_REGION__          # must match the bulk export location (SPEC §7)
+  REPOSITORY: __PLACEHOLDER_ARTIFACT_REGISTRY_REPO__
+  WIF_PROVIDER: __PLACEHOLDER_WIF_PROVIDER__        # projects/<num>/locations/global/workloadIdentityPools/<pool>/providers/<provider>
+  DEPLOYER_SA: __PLACEHOLDER_DEPLOYER_SA__
+  RUNTIME_SA: gsc-ai-ingest@__PLACEHOLDER_GCP_PROJECT_ID__.iam.gserviceaccount.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build and push image
+        run: |
+          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/gsc-ai-ingest:${GITHUB_SHA}"
+          gcloud builds submit --tag "$IMAGE" .
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+      - name: Deploy Cloud Run job
+        run: |
+          gcloud run jobs deploy gsc-ai-ingest \
+            --image "$IMAGE" --region "$REGION" \
+            --service-account "$RUNTIME_SA" \
+            --tasks 1 --max-retries 0 --task-timeout 24h \
+            --memory 1Gi --cpu 1

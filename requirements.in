@@ -1,0 +1,6 @@
+# Runtime dependencies (SPEC §7). Compile with:
+#   uv pip compile requirements.in --generate-hashes --python-version 3.12 -o requirements.txt
+google-auth
+requests
+google-cloud-bigquery
+pydantic>=2,<3

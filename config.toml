@@ -1,0 +1,64 @@
+# gsc-ai-ingest configuration. Changes go through PR review (SECURITY_SPEC §3).
+# Any value containing "__PLACEHOLDER" makes the job exit 2 before any API call.
+# See HANDOFF.md for who answers each placeholder.
+
+[gcp]
+project = "__PLACEHOLDER_GCP_PROJECT_ID__"          # Q-1
+location = "__PLACEHOLDER_BQ_LOCATION__"            # Q-1: must equal the bulk export dataset location (e.g. US, EU)
+export_dataset = "searchconsole"                    # A-2 / Q-1: confirm the bulk export dataset name
+target_dataset = "seo_ai"                           # fixed by SECURITY_SPEC SP-5
+
+# A-1 / Q-2: v1 runs one property; the list allows more later.
+[[properties]]
+site_url = "sc-domain:genetec.com"
+
+[types]
+enabled = ["web"]                                   # A-4: add webMultimodal/discover only after the probe (F-1.AC-6)
+
+# Bulk export search_type per API type (F-3.AC-1, F-3.AC-5). Add webMultimodal
+# with its first export date once the export carries it. Never add discover (F-3.AC-6).
+[types.export.web]
+search_type = "WEB"
+
+[thresholds]
+min_type_impressions = 1000
+recon_tolerance_pct = 0.5
+lock_ttl_hours = 6
+revisit_days = 7
+pending_final_days = 3
+url_row_cap = 50000                                 # F-2.AC-6: confirm in F-1
+
+[rate_limits]
+page_level_per_min = 60
+other_per_min = 300
+max_retries = 5
+backoff_base_s = 2.0
+backoff_cap_s = 64.0
+load_quota_pause_s = 900
+
+# F-7.AC-4 / A-7: seed from the existing multilingual URL path classification.
+# Patterns are RE2 regexes matched against the full page URL; highest priority wins.
+[[url_category]]
+pattern = "__PLACEHOLDER_ACCESS_CONTROL_URL_REGEX__"
+category = "access control"
+priority = 50
+
+[[url_category]]
+pattern = "__PLACEHOLDER_VIDEO_MANAGEMENT_URL_REGEX__"
+category = "video management"
+priority = 50
+
+[[url_category]]
+pattern = "__PLACEHOLDER_ALPR_URL_REGEX__"
+category = "ALPR"
+priority = 50
+
+[[url_category]]
+pattern = "__PLACEHOLDER_UNIFIED_SECURITY_URL_REGEX__"
+category = "unified security"
+priority = 40
+
+[[url_category]]
+pattern = "__PLACEHOLDER_DIGITAL_EVIDENCE_MANAGEMENT_URL_REGEX__"
+category = "digital evidence management"
+priority = 50

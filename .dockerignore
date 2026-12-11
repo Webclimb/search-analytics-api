@@ -1,0 +1,10 @@
+.git
+.github
+.venv
+tests
+sql
+deploy
+*.md
+requirements*.in
+requirements-dev.txt
+**/__pycache__

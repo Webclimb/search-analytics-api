@@ -1,0 +1,47 @@
+# Checks named in SECURITY_SPEC §6. PLACEHOLDER(ci): pin every action to a full commit SHA.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements.txt
+      - run: pip install --require-hashes -r requirements-dev.txt
+      - run: ruff check gsc_ai_ingest tests
+      - run: mypy gsc_ai_ingest
+      - run: pytest -q
+
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements-dev.txt
+      - name: bandit (SP-7)
+        run: bandit -r gsc_ai_ingest
+      - name: semgrep (SP-4, SP-7)
+        run: semgrep scan --error --config p/python --config p/secrets gsc_ai_ingest
+      - name: pip-audit (SP-8)
+        run: pip-audit --strict -r requirements.txt
+      - name: gitleaks (SP-11)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: hadolint (SP-9)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile

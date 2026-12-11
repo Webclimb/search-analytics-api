@@ -1,0 +1,21 @@
+[project]
+name = "gsc-ai-ingest"
+version = "0.1.0.dev0"
+description = "Search Console AI + branded supplement to BigQuery (see SPEC.md)"
+requires-python = ">=3.12,<3.13"
+
+[tool.ruff]
+line-length = 125
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]  # security rules run via bandit/semgrep (SP-7)
+
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

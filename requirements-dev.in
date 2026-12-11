@@ -1,0 +1,10 @@
+# Test and scan tools. Not installed in the image.
+#   uv pip compile requirements-dev.in --generate-hashes --python-version 3.12 -o requirements-dev.txt
+-c requirements.txt
+pytest
+hypothesis
+mypy
+ruff
+bandit
+pip-audit
+semgrep
